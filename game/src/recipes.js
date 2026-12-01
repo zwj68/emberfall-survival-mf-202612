@@ -85,7 +85,7 @@ export const HOTBAR_SLOTS = [
   { key: '1', kind: 'weapon', label: 'Weapon' },
   { key: '2', kind: 'item', id: 'berry', label: 'Berry' },
   { key: '3', kind: 'item', id: 'roast_meat', altId: 'ember_stew', label: 'Ration' },
-  { key: '4', kind: 'item', id: 'campfire', label: 'Hearth' },
+  { key: '4', kind: 'item', id: 'campfire', altId: 'shelter', label: 'Camp' },
   { key: '5', kind: 'item', id: 'wall_wood', altId: 'wall_stone', label: 'Wall' },
   { key: '6', kind: 'item', id: 'torch_post', label: 'Brazier' },
   { key: '7', kind: 'item', id: 'workbench', label: 'Forge' },

@@ -5,11 +5,11 @@ import { drawCreature, drawItemIcon, drawResourceNode, drawStructure, drawSurviv
 import { canPlaceStructureAt, getDayState, getNearestInteractHint } from './survivalSim.js';
 
 const BIOME_COLORS = {
-  [BIOME.WATER]: ['#1b4668', '#204f73', '#1d496b'],
-  [BIOME.TIMBERLAND]: ['#2d4c39', '#31523d', '#294634'],
-  [BIOME.BASALT]: ['#444b57', '#4a525f', '#3f4652'],
-  [BIOME.FROST]: ['#768ea3', '#7d95aa', '#6f879c'],
-  [BIOME.ASH]: ['#372f33', '#3e353a', '#312a2e'],
+  [BIOME.WATER]: ['#1a4669', '#1e4f75', '#173f5e'],
+  [BIOME.TIMBERLAND]: ['#2a4a37', '#2f523d', '#264331'],
+  [BIOME.BASALT]: ['#434a57', '#4a5260', '#3d4450'],
+  [BIOME.FROST]: ['#748ca1', '#7d96ab', '#6c8398'],
+  [BIOME.ASH]: ['#362e33', '#3d343a', '#2f282c'],
 };
 
 export function createRenderer() {
@@ -41,35 +41,61 @@ function drawTerrain(ctx, world, camLeft, camTop) {
       ctx.fillStyle = palette[toneIdx];
       ctx.fillRect(wx, wy, TILE_SIZE + 1, TILE_SIZE + 1);
 
-      // Soft organic biome feathering at neighbor edges
-      if (tx > 0) {
-        const leftB = world.map.tiles[ty * WORLD_TILES + (tx - 1)];
-        if (leftB !== biome && leftB !== BIOME.WATER && biome !== BIOME.WATER) {
-          ctx.fillStyle = BIOME_COLORS[leftB][0];
-          ctx.globalAlpha = 0.42;
-          ctx.beginPath();
-          ctx.arc(wx + 2, wy + TILE_SIZE * 0.5, 18, -Math.PI * 0.5, Math.PI * 0.5);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-      }
-      if (ty > 0) {
-        const upB = world.map.tiles[(ty - 1) * WORLD_TILES + tx];
-        if (upB !== biome && upB !== BIOME.WATER && biome !== BIOME.WATER) {
-          ctx.fillStyle = BIOME_COLORS[upB][0];
-          ctx.globalAlpha = 0.42;
-          ctx.beginPath();
-          ctx.arc(wx + TILE_SIZE * 0.5, wy + 2, 18, 0, Math.PI);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
+      // Painted terrain micro-patches & biome signatures
+      if (biome === BIOME.TIMBERLAND && h > 0.62) {
+        ctx.fillStyle = 'rgba(65, 110, 72, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(wx + 24, wy + 24, 15, 10, h * 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (biome === BIOME.FROST && h > 0.52) {
+        ctx.fillStyle = 'rgba(218, 240, 255, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(wx + 22, wy + 26, 18, 8, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (biome === BIOME.ASH && h > 0.72) {
+        // Glowing magma fissure crack
+        ctx.strokeStyle = 'rgba(255, 104, 34, 0.34)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(wx + 10, wy + 16);
+        ctx.lineTo(wx + 26, wy + 26);
+        ctx.lineTo(wx + 38, wy + 20);
+        ctx.stroke();
+      } else if (biome === BIOME.WATER) {
+        const wave = Math.sin(world.elapsedPlaySec * 2.2 + tx + ty) * 3;
+        ctx.fillStyle = 'rgba(135, 200, 245, 0.16)';
+        ctx.fillRect(wx + 8 + wave, wy + 18, 22, 3);
       }
 
-      if (biome === BIOME.WATER) {
-        const up = ty > 0 ? world.map.tiles[(ty - 1) * WORLD_TILES + tx] : BIOME.WATER;
-        if (up !== BIOME.WATER) {
-          ctx.fillStyle = 'rgba(186, 228, 252, 0.3)';
-          ctx.fillRect(wx, wy, TILE_SIZE + 1, 5);
+      // Soft rounded biome feathering & shoreline beaches
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const nx = tx + dx;
+        const ny = ty + dy;
+        if (nx < 0 || ny < 0 || nx >= WORLD_TILES || ny >= WORLD_TILES) continue;
+        const nb = world.map.tiles[ny * WORLD_TILES + nx];
+        if (nb === biome) continue;
+        if (biome === BIOME.WATER && nb !== BIOME.WATER) {
+          // Clean shoreline bank & waterline foam trim without overlapping discs
+          ctx.fillStyle = nb === BIOME.FROST ? '#9bb7c7' : '#7b8a7a';
+          const rx = dx > 0 ? wx + TILE_SIZE - 5 : wx;
+          const ry = dy > 0 ? wy + TILE_SIZE - 5 : wy;
+          const rw = dx !== 0 ? 6 : TILE_SIZE + 1;
+          const rh = dy !== 0 ? 6 : TILE_SIZE + 1;
+          ctx.fillRect(rx, ry, rw, rh);
+          ctx.fillStyle = 'rgba(218, 242, 255, 0.42)';
+          ctx.fillRect(
+            dx > 0 ? wx + TILE_SIZE - 8 : dx < 0 ? wx + 5 : wx + 4,
+            dy > 0 ? wy + TILE_SIZE - 8 : dy < 0 ? wy + 5 : wy + 4,
+            dx !== 0 ? 2 : TILE_SIZE - 8,
+            dy !== 0 ? 2 : TILE_SIZE - 8
+          );
+        } else if (nb !== BIOME.WATER && biome !== BIOME.WATER) {
+          ctx.fillStyle = BIOME_COLORS[nb][0];
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.arc(wx + TILE_SIZE * (0.5 + dx * 0.45), wy + TILE_SIZE * (0.5 + dy * 0.45), 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
         }
       }
     }
@@ -82,7 +108,7 @@ function drawTerrain(ctx, world, camLeft, camTop) {
       ctx.fillRect(dec.x, dec.y, 3, dec.size * 0.7);
       ctx.fillRect(dec.x + 4, dec.y + 1, 2, dec.size * 0.55);
     } else if (dec.biome === BIOME.FROST) {
-      ctx.fillStyle = 'rgba(230, 245, 255, 0.28)';
+      ctx.fillStyle = 'rgba(230, 245, 255, 0.34)';
       ctx.beginPath();
       ctx.ellipse(dec.x, dec.y, dec.size, dec.size * 0.45, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -94,27 +120,48 @@ function drawTerrain(ctx, world, camLeft, camTop) {
     }
   }
 
-  // Beaten-earth Sanctuary Camp Clearing + Ancient Rune Stones
+  // Beaten-earth Sanctuary Clearing + Flagstone Ring
   const cx = WORLD_SIZE * 0.5;
   const cy = WORLD_SIZE * 0.5;
   ctx.save();
-  ctx.fillStyle = 'rgba(116, 92, 66, 0.26)';
+  ctx.fillStyle = 'rgba(116, 92, 66, 0.32)';
   ctx.beginPath();
-  ctx.arc(cx, cy, 118, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 134, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(218, 188, 134, 0.26)';
+  ctx.strokeStyle = 'rgba(218, 188, 134, 0.28)';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, 94, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 98, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(145, 152, 165, 0.38)';
+  ctx.fillStyle = 'rgba(145, 152, 165, 0.45)';
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * 94, cy + Math.sin(a) * 94, 6.5, 0, Math.PI * 2);
+    ctx.arc(cx + Math.cos(a) * 98, cy + Math.sin(a) * 98, 7, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawWallConnectors(ctx, world) {
+  const walls = world.structures.filter((s) => s.hp > 0 && (s.kind === 'wall_wood' || s.kind === 'wall_stone'));
+  ctx.save();
+  for (let i = 0; i < walls.length; i++) {
+    for (let j = i + 1; j < walls.length; j++) {
+      const a = walls[i];
+      const b = walls[j];
+      if (a.kind !== b.kind) continue;
+      if (Math.hypot(a.x - b.x, a.y - b.y) <= 74) {
+        ctx.strokeStyle = a.kind === 'wall_stone' ? '#515b69' : '#5e381e';
+        ctx.lineWidth = a.kind === 'wall_stone' ? 16 : 13;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
   }
   ctx.restore();
 }
@@ -169,12 +216,12 @@ function drawOffscreenThreatChevrons(ctx, world, camLeft, camTop) {
     ctx.save();
     ctx.translate(ex, ey);
     ctx.rotate(ang);
-    ctx.fillStyle = e.boss ? 'rgba(255, 110, 36, 0.95)' : 'rgba(255, 72, 88, 0.85)';
+    ctx.fillStyle = e.boss ? 'rgba(255, 110, 36, 0.95)' : 'rgba(255, 72, 88, 0.88)';
     ctx.beginPath();
-    ctx.moveTo(11, 0);
-    ctx.lineTo(-7, -7);
+    ctx.moveTo(12, 0);
+    ctx.lineTo(-8, -7.5);
     ctx.lineTo(-4, 0);
-    ctx.lineTo(-7, 7);
+    ctx.lineTo(-8, 7.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -194,6 +241,7 @@ export function renderWorld(ctx, renderer, world, input, dt) {
   ctx.translate(-camLeft, -camTop);
 
   drawTerrain(ctx, world, camLeft, camTop);
+  drawWallConnectors(ctx, world);
   drawPlacementPreview(ctx, world, input);
 
   const drawables = [];
@@ -212,11 +260,11 @@ export function renderWorld(ctx, renderer, world, input, dt) {
       draw: () => {
         const bob = Math.sin(world.elapsedPlaySec * 4.5 + drop.bobOffset) * 3;
         ctx.save();
-        ctx.fillStyle = 'rgba(255, 224, 130, 0.22)';
+        ctx.fillStyle = 'rgba(255, 224, 130, 0.25)';
         ctx.beginPath();
-        ctx.arc(drop.x, drop.y + bob, 13, 0, Math.PI * 2);
+        ctx.arc(drop.x, drop.y + bob, 14, 0, Math.PI * 2);
         ctx.fill();
-        drawItemIcon(ctx, drop.itemId, drop.x, drop.y + bob, 18, world.player);
+        drawItemIcon(ctx, drop.itemId, drop.x, drop.y + bob, 19, world.player);
         ctx.restore();
       },
     });
@@ -234,19 +282,34 @@ export function renderWorld(ctx, renderer, world, input, dt) {
     const alpha = arc.life / arc.maxLife;
     ctx.save();
     ctx.strokeStyle = arc.color;
-    ctx.globalAlpha = alpha * 0.85;
-    ctx.lineWidth = 8;
+    ctx.globalAlpha = alpha * 0.88;
+    ctx.lineWidth = 9;
     ctx.beginPath();
-    ctx.arc(arc.x, arc.y, arc.reach * 0.86, arc.angle - 1.0, arc.angle + 1.0);
+    ctx.arc(arc.x, arc.y, arc.reach * 0.88, arc.angle - 1.05, arc.angle + 1.05);
     ctx.stroke();
     ctx.restore();
   }
 
+  // Projectiles with crisp tracer tails
   for (const pr of world.projectiles) {
+    const vLen = Math.hypot(pr.vx, pr.vy) || 1;
+    const tx = pr.x - (pr.vx / vLen) * 26;
+    const ty = pr.y - (pr.vy / vLen) * 26;
     ctx.save();
-    ctx.fillStyle = pr.color;
+    const grad = ctx.createLinearGradient(tx, ty, pr.x, pr.y);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(1, pr.color);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = pr.radius * 1.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(pr.x, pr.y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, pr.radius * 0.55, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -285,8 +348,8 @@ export function renderWorld(ctx, renderer, world, input, dt) {
     ctx.globalAlpha = Math.min(1, ft.life / ft.maxLife);
     ctx.font = `bold ${Math.round(14 * ft.scale)}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(0,0,0,0.82)';
-    ctx.fillText(ft.text, ft.x + 1.2, ft.y + 1.2);
+    ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillText(ft.text, ft.x + 1.4, ft.y + 1.4);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
     ctx.restore();

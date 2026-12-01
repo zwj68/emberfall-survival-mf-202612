@@ -18,15 +18,16 @@ export function generateWorldMap(seed) {
       const temp = fbm2D(tx * 0.07 - 3.2, ty * 0.07 + 19.3, seed + 511, 2);
 
       let biome = BIOME.TIMBERLAND;
-      if (dist > 0.94 || (dist > 0.72 && elev < 0.27)) {
+      const lakeDist = Math.hypot(tx - (centerX + 8.5), ty - (centerY - 4.5));
+      if (dist > 0.94 || (dist > 0.72 && elev < 0.27) || lakeDist < 2.8) {
         biome = BIOME.WATER;
-      } else if (dist > 0.22) {
-        if (dx > 0.18 && temp < 0.48) biome = BIOME.FROST;
-        else if (dy > 0.18 && elev > 0.56) biome = BIOME.BASALT;
-        else if (dx < -0.22 && dy < -0.15 && elev > 0.50) biome = BIOME.ASH;
-        else if (elev > 0.65) biome = BIOME.BASALT;
+      } else if (dist > 0.16) {
+        if (dx > 0.14 && temp < 0.52) biome = BIOME.FROST;
+        else if (dy > 0.15 && elev > 0.54) biome = BIOME.BASALT;
+        else if (dx < -0.15 && dy < -0.12 && elev > 0.48) biome = BIOME.ASH;
+        else if (elev > 0.64) biome = BIOME.BASALT;
         else if (temp < 0.34) biome = BIOME.FROST;
-        else if (dist > 0.65 && temp > 0.66) biome = BIOME.ASH;
+        else if (dist > 0.62 && temp > 0.65) biome = BIOME.ASH;
       }
       tiles[ty * WORLD_TILES + tx] = biome;
     }
@@ -69,12 +70,12 @@ export function generateWorldMap(seed) {
     });
   };
 
-  // Guarantee accessible starter resources right outside camp clearing
+  // Guarantee accessible starter resources just outside the Sanctuary clearing
   const starterRing = [
-    [32, 33, 'pine'], [39, 32, 'pine'], [31, 38, 'pine'], [41, 37, 'pine'],
-    [33, 39, 'bush'], [38, 33, 'bush'], [40, 39, 'bush'],
-    [32, 35, 'boulder'], [39, 35, 'boulder'], [36, 31, 'boulder'],
-    [34, 30, 'iron_vein'], [42, 34, 'cinder_geode'],
+    [30, 32, 'pine'], [41, 31, 'pine'], [30, 39, 'pine'], [42, 38, 'pine'],
+    [32, 40, 'bush'], [39, 31, 'bush'], [41, 40, 'bush'],
+    [31, 36, 'boulder'], [41, 35, 'boulder'], [36, 30, 'boulder'],
+    [34, 29, 'iron_vein'], [42, 33, 'cinder_geode'],
   ];
   for (const [tx, ty, kind] of starterRing) {
     addNode(tx, ty, kind, rng);

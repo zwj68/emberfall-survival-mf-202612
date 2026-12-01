@@ -58,6 +58,7 @@ export const ITEM_DEFS = {
   ember_stew: { id: 'ember_stew', name: 'Ember Stew', kind: 'food', hunger: 55, hp: 24, warmth: 34, color: '#ffad33' },
   flare_bomb: { id: 'flare_bomb', name: 'Flare Charge', kind: 'active', radius: 170, damage: 44, color: '#ffcf4d' },
   campfire: { id: 'campfire', name: 'Stone Hearth', kind: 'build', structure: 'campfire', color: '#ff8a33' },
+  shelter: { id: 'shelter', name: 'Warden Tent', kind: 'build', structure: 'shelter', color: '#c9a675' },
   wall_wood: { id: 'wall_wood', name: 'Palisade', kind: 'build', structure: 'wall_wood', color: '#8c5832' },
   wall_stone: { id: 'wall_stone', name: 'Bastion Wall', kind: 'build', structure: 'wall_stone', color: '#798494' },
   workbench: { id: 'workbench', name: 'Artisan Forge', kind: 'build', structure: 'workbench', color: '#c48341' },
@@ -67,28 +68,32 @@ export const ITEM_DEFS = {
 
 export const STRUCTURE_DEFS = {
   campfire: {
-    id: 'campfire', name: 'Stone Hearth', maxHp: 180, radius: 22,
-    lightRadius: 265, warmthRadius: 215, maxFuel: 100, solid: true,
+    id: 'campfire', name: 'Stone Hearth', maxHp: 190, radius: 24,
+    lightRadius: 285, warmthRadius: 225, maxFuel: 100, solid: true,
+  },
+  shelter: {
+    id: 'shelter', name: 'Warden Tent', maxHp: 220, radius: 28,
+    lightRadius: 115, warmthRadius: 155, solid: true,
   },
   torch_post: {
-    id: 'torch_post', name: 'Brazier Post', maxHp: 90, radius: 14,
-    lightRadius: 175, warmthRadius: 130, maxFuel: 100, solid: true,
+    id: 'torch_post', name: 'Brazier Post', maxHp: 95, radius: 15,
+    lightRadius: 185, warmthRadius: 135, maxFuel: 100, solid: true,
   },
   wall_wood: {
-    id: 'wall_wood', name: 'Timber Palisade', maxHp: 150, radius: 21,
+    id: 'wall_wood', name: 'Timber Palisade', maxHp: 165, radius: 21,
     lightRadius: 0, warmthRadius: 0, solid: true,
   },
   wall_stone: {
-    id: 'wall_stone', name: 'Basalt Bastion', maxHp: 340, radius: 22,
+    id: 'wall_stone', name: 'Basalt Bastion', maxHp: 360, radius: 22,
     lightRadius: 0, warmthRadius: 0, solid: true,
   },
   workbench: {
-    id: 'workbench', name: 'Artisan Forge', maxHp: 210, radius: 22,
-    lightRadius: 95, warmthRadius: 65, solid: true,
+    id: 'workbench', name: 'Artisan Forge', maxHp: 220, radius: 24,
+    lightRadius: 110, warmthRadius: 75, solid: true,
   },
   sentry: {
-    id: 'sentry', name: 'Ember Sentry', maxHp: 200, radius: 19,
-    lightRadius: 155, warmthRadius: 85, range: 295, fireRate: 0.72, damage: 22, solid: true,
+    id: 'sentry', name: 'Ember Sentry', maxHp: 210, radius: 20,
+    lightRadius: 165, warmthRadius: 90, range: 310, fireRate: 0.68, damage: 24, solid: true,
   },
 };
 
@@ -96,12 +101,17 @@ export const RECIPES = [
   {
     id: 'campfire', name: 'Stone Hearth', category: 'Camp',
     costs: { wood: 4, stone: 3 }, output: { type: 'item', id: 'campfire', qty: 1 },
-    needsForge: false, desc: 'Warmth aura, night refuge & cooking station',
+    needsForge: false, desc: 'Warmth aura, roast spit & refuge',
+  },
+  {
+    id: 'shelter', name: 'Warden Tent', category: 'Camp',
+    costs: { wood: 4, pelt: 2 }, output: { type: 'item', id: 'shelter', qty: 1 },
+    needsForge: false, desc: 'Blocks blizzard; [F] Food -> HP',
   },
   {
     id: 'wall_wood', name: 'Timber Palisade', category: 'Defense',
     costs: { wood: 3 }, output: { type: 'item', id: 'wall_wood', qty: 2 },
-    needsForge: false, desc: 'Blocks wolves and brutes (2x walls)',
+    needsForge: false, desc: 'Log barrier (spends Hearth wood)',
   },
   {
     id: 'torch_post', name: 'Brazier Post', category: 'Camp',
@@ -111,52 +121,52 @@ export const RECIPES = [
   {
     id: 'workbench', name: 'Artisan Forge', category: 'Camp',
     costs: { wood: 5, stone: 4 }, output: { type: 'item', id: 'workbench', qty: 1 },
-    needsForge: false, desc: 'Unlocks Iron weapons, Bastions & Sentries',
+    needsForge: false, desc: 'Unlocks Iron gear, Bastions, Sentry',
   },
   {
     id: 'roast_meat', name: 'Seared Cutlet', category: 'Food',
     costs: { raw_meat: 1, wood: 1 }, output: { type: 'item', id: 'roast_meat', qty: 1 },
-    needsHearth: true, desc: '+40 Food, +14 HP, +12 Warmth',
+    needsHearth: true, desc: '+40 Food, +14 HP, +12 Heat',
   },
   {
     id: 'ember_stew', name: 'Ember Stew', category: 'Food',
     costs: { berry: 2, raw_meat: 1, ember: 1 }, output: { type: 'item', id: 'ember_stew', qty: 1 },
-    needsHearth: true, desc: '+55 Food, +24 HP, +34 Warmth',
+    needsHearth: true, desc: '+55 Food, +24 HP, +34 Heat',
   },
   {
     id: 'stone_axe', name: 'Flint Hatchet', category: 'Gear',
     costs: { wood: 3, stone: 3 }, output: { type: 'upgrade', key: 'toolTier', value: 2 },
-    needsForge: false, desc: '2x harvest speed & +6 melee damage',
+    needsForge: false, desc: '2x harvest & +6 melee damage',
   },
   {
     id: 'pelt_cloak', name: 'Frostpelt Cloak', category: 'Gear',
     costs: { pelt: 2, wood: 2 }, output: { type: 'upgrade', key: 'cloakTier', value: 1 },
-    needsForge: false, desc: 'Cuts night & blizzard cold drain by 50%',
+    needsForge: false, desc: 'Cuts cold & blizzard drain 50%',
   },
   {
     id: 'wall_stone', name: 'Basalt Bastion', category: 'Defense',
     costs: { stone: 4, iron: 1 }, output: { type: 'item', id: 'wall_stone', qty: 2 },
-    needsForge: true, desc: 'High-HP stone wall (2x walls)',
+    needsForge: true, desc: 'Reinforced stone wall (360 HP)',
   },
   {
     id: 'iron_glaive', name: 'Iron Ember-Glaive', category: 'Gear',
     costs: { wood: 3, iron: 4, ember: 2 }, output: { type: 'upgrade', key: 'weaponTier', value: 2 },
-    needsForge: true, desc: 'Wide cleave arc (34 dmg) & ignites wraiths',
+    needsForge: true, desc: 'Wide cleave (34 dmg) + ignite',
   },
   {
     id: 'recurve_bow', name: 'Ashwood Bow', category: 'Gear',
     costs: { wood: 4, pelt: 1, iron: 2 }, output: { type: 'upgrade', key: 'rangedUnlocked', value: 1 },
-    needsForge: true, desc: 'Press [R] or Shift+Click to shoot ranged bolts',
+    needsForge: true, desc: '[R] fires bolts (1 Wood / shot)',
   },
   {
     id: 'sentry', name: 'Ember Sentry', category: 'Defense',
     costs: { stone: 4, iron: 3, ember: 2 }, output: { type: 'item', id: 'sentry', qty: 1 },
-    needsForge: true, desc: 'Auto-fires molten bolts at nocturnal threats',
+    needsForge: true, desc: 'Auto-turret firing Ember bolts',
   },
   {
     id: 'flare_bomb', name: 'Flare Charge', category: 'Defense',
     costs: { ember: 2, stone: 1 }, output: { type: 'item', id: 'flare_bomb', qty: 2 },
-    needsForge: false, desc: 'Use active slot to burst AoE light & stun',
+    needsForge: false, desc: 'AoE light stun (spends Ember)',
   },
 ];
 

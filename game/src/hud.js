@@ -6,22 +6,76 @@ import { getDayState } from './survivalSim.js';
 function drawPanel(ctx, x, y, w, h, radius = 8, highlight = false) {
   ctx.save();
   ctx.fillStyle = PALETTE.hudPanel;
-  ctx.strokeStyle = highlight ? '#e0b366' : PALETTE.hudBorder;
-  ctx.lineWidth = highlight ? 2 : 1.5;
+  ctx.strokeStyle = highlight ? '#e6b868' : PALETTE.hudBorder;
+  ctx.lineWidth = highlight ? 2.2 : 1.6;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.strokeStyle = 'rgba(255, 240, 210, 0.08)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(x + 2, y + 2, w - 4, h - 4, Math.max(2, radius - 2));
+  ctx.roundRect(x + 2.5, y + 2.5, w - 5, h - 5, Math.max(2, radius - 2));
   ctx.stroke();
+
+  // Brass corner rivets
+  ctx.fillStyle = highlight ? '#ffd580' : '#9b7b4c';
+  for (const [rx, ry] of [[x + 6, y + 6], [x + w - 6, y + 6], [x + 6, y + h - 6], [x + w - 6, y + h - 6]]) {
+    ctx.beginPath();
+    ctx.arc(rx, ry, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
-function drawVitalBar(ctx, x, y, w, h, label, value, maxVal, fillColor) {
+function drawVitalCrest(ctx, kind, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (kind === 'hp') {
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(-2.5, -1.5, 3.2, 0, Math.PI * 2);
+    ctx.arc(2.5, -1.5, 3.2, 0, Math.PI * 2);
+    ctx.moveTo(-5.5, -0.5);
+    ctx.lineTo(0, 5.5);
+    ctx.lineTo(5.5, -0.5);
+    ctx.fill();
+  } else if (kind === 'food') {
+    ctx.fillStyle = '#ffb347';
+    ctx.beginPath();
+    ctx.ellipse(-1, 0, 4.5, 3.2, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f2e8cf';
+    ctx.fillRect(2.5, -1.5, 3.5, 2);
+  } else if (kind === 'warmth') {
+    ctx.fillStyle = '#ff8a34';
+    ctx.beginPath();
+    ctx.moveTo(0, -5.5);
+    ctx.lineTo(4.2, 3.8);
+    ctx.lineTo(-4.2, 3.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffe078';
+    ctx.beginPath();
+    ctx.arc(0, 1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#7be68a';
+    ctx.beginPath();
+    ctx.moveTo(1, -5);
+    ctx.lineTo(-3, 0.5);
+    ctx.lineTo(0.5, 0.5);
+    ctx.lineTo(-1, 5);
+    ctx.lineTo(3, -0.5);
+    ctx.lineTo(-0.5, -0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVitalBar(ctx, x, y, w, h, label, value, maxVal, fillColor, iconKind) {
   const pct = Math.max(0, Math.min(1, value / maxVal));
   ctx.save();
   ctx.fillStyle = 'rgba(8, 10, 15, 0.9)';
@@ -37,15 +91,18 @@ function drawVitalBar(ctx, x, y, w, h, label, value, maxVal, fillColor) {
     ctx.beginPath();
     ctx.roundRect(x + 2, y + 2, Math.max(4, (w - 4) * pct), h - 4, 3);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.fillRect(x + 3, y + 2, Math.max(2, (w - 6) * pct), (h - 4) * 0.35);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(x + 3, y + 2, Math.max(2, (w - 6) * pct), (h - 4) * 0.36);
   }
 
+  if (iconKind && iconKind !== 'boss') {
+    drawVitalCrest(ctx, iconKind, x + 12, y + h * 0.5);
+  }
   ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff5e0';
   ctx.textAlign = 'left';
-  ctx.fillText(label, x + 7, y + h * 0.5 + 0.5);
+  ctx.fillText(label, x + (iconKind && iconKind !== 'boss' ? 23 : 8), y + h * 0.5 + 0.5);
   ctx.textAlign = 'right';
   ctx.fillText(`${Math.ceil(value)}/${maxVal}`, x + w - 7, y + h * 0.5 + 0.5);
   ctx.restore();
@@ -53,91 +110,98 @@ function drawVitalBar(ctx, x, y, w, h, label, value, maxVal, fillColor) {
 
 function drawVitalsPanel(ctx, world) {
   const p = world.player;
-  drawPanel(ctx, 16, 16, 252, 134, 8);
-  drawVitalBar(ctx, 28, 28, 228, 20, 'HEALTH', p.hp, p.maxHp, PALETTE.hpFill);
-  drawVitalBar(ctx, 28, 53, 228, 20, 'HUNGER', p.hunger, p.maxHunger, PALETTE.hungerFill);
+  drawPanel(ctx, 16, 16, 260, 138, 9);
+  drawVitalBar(ctx, 28, 28, 236, 21, 'HEALTH', p.hp, p.maxHp, PALETTE.hpFill, 'hp');
+  drawVitalBar(ctx, 28, 54, 236, 21, 'HUNGER', p.hunger, p.maxHunger, PALETTE.hungerFill, 'food');
   const warmColor = p.warmth > 50 ? PALETTE.warmthHot : PALETTE.warmthFill;
-  drawVitalBar(ctx, 28, 78, 228, 20, 'WARMTH', p.warmth, p.maxWarmth, warmColor);
-  drawVitalBar(ctx, 28, 103, 228, 12, 'STAMINA', p.stamina, p.maxStamina, PALETTE.staminaFill);
+  drawVitalBar(ctx, 28, 80, 236, 21, 'WARMTH', p.warmth, p.maxWarmth, warmColor, 'warmth');
+  drawVitalBar(ctx, 28, 106, 236, 13, 'STAMINA', p.stamina, p.maxStamina, PALETTE.staminaFill, 'stam');
 
   ctx.save();
   ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = PALETTE.textMuted;
+  ctx.fillStyle = '#e6d8bd';
   const gearBadges = [
     p.weaponTier >= 2 ? 'Ember-Glaive' : p.toolTier >= 2 ? 'Flint Hatchet' : 'Stone Spear',
     p.cloakTier >= 1 ? 'Pelt Cloak' : null,
     p.rangedUnlocked ? 'Bow [R]' : null,
   ].filter(Boolean).join('  •  ');
-  ctx.fillText(gearBadges, 28, 135);
+  ctx.fillText(gearBadges, 28, 138);
+  ctx.restore();
+
+  // Compact Base & Trade-off Status Pill right beneath Vitals (hidden when Crafting Drawer opens)
+  const hearths = world.structures.filter((s) => s.kind === 'campfire' && s.fuel > 0).length;
+  const tents = world.structures.filter((s) => s.kind === 'shelter').length;
+  const sentries = world.structures.filter((s) => s.kind === 'sentry').length;
+  const walls = world.structures.filter((s) => s.kind === 'wall_wood' || s.kind === 'wall_stone').length;
+  drawPanel(ctx, 16, 160, 260, 28, 6);
+  ctx.save();
+  ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = '#f2d399';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`Camp: ${hearths} Hearth · ${tents} Tent · ${walls} Wall · ${sentries} Sentry`, 26, 174);
   ctx.restore();
 }
 
 function drawDayDial(ctx, world) {
   const day = getDayState(world);
-  const w = 276;
+  const w = 316;
   const x = VIEW_W * 0.5 - w * 0.5;
-  drawPanel(ctx, x, 16, w, 58, 9);
+  drawPanel(ctx, x, 16, w, 64, 10);
 
   ctx.save();
-  const cx = x + 36;
-  const cy = 45;
-  ctx.fillStyle = day.isNight ? '#213054' : day.phase === 'DUSK' ? '#6e3438' : '#355c7d';
+  // Horizon sun/moon arc on left
+  const cx = x + 44;
+  const cy = 54;
+  ctx.fillStyle = day.isNight ? '#192647' : day.phase === 'DUSK' ? '#5e2b32' : '#2e577a';
   ctx.strokeStyle = '#c9a15d';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 26, Math.PI, 0);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  if (day.isNight) {
-    ctx.fillStyle = '#d8ebff';
-    ctx.beginPath();
-    ctx.arc(cx - 2, cy - 1, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#213054';
-    ctx.beginPath();
-    ctx.arc(cx + 3, cy - 3, 7, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = day.phase === 'DUSK' ? '#ff8b3d' : '#ffd866';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const orbAngle = Math.PI + day.frac * Math.PI;
+  const ox = cx + Math.cos(orbAngle) * 19;
+  const oy = cy + Math.sin(orbAngle) * 19;
+  ctx.fillStyle = day.isNight ? '#d8ecff' : day.phase === 'DUSK' ? '#ff8b3d' : '#ffd866';
+  ctx.beginPath();
+  ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+  ctx.fill();
 
-  ctx.font = 'bold 14px "Segoe UI", system-ui, sans-serif';
+  ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = day.isNight ? '#9ed4ff' : day.phase === 'DUSK' ? '#ffae66' : '#ffe599';
   ctx.textAlign = 'left';
-  ctx.fillText(`DAY ${day.dayNumber}  •  ${day.phase}`, x + 66, 39);
+  ctx.fillText(`DAY ${day.dayNumber}  •  ${day.phase}`, x + 82, 39);
 
   ctx.font = '12px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = PALETTE.textMuted;
-  ctx.fillText(`${day.clockText}  •  ${world.weather}  •  Kills: ${world.player.kills}`, x + 66, 58);
+  ctx.fillStyle = '#d4c9b2';
+  ctx.fillText(`${day.clockText}  •  ${world.weather}  •  Kills: ${world.player.kills}`, x + 82, 60);
 
   const boss = world.enemies.find((e) => e.boss && e.hp > 0);
   if (boss) {
-    const bw = 380;
+    const bw = 390;
     const bx = VIEW_W * 0.5 - bw * 0.5;
-    drawPanel(ctx, bx, 82, bw, 36, 6, true);
-    drawVitalBar(ctx, bx + 10, 90, bw - 20, 20, 'BOSS: CINDER COLOSSUS', boss.hp, boss.maxHp, '#ff5e2b');
+    drawPanel(ctx, bx, 86, bw, 38, 7, true);
+    drawVitalBar(ctx, bx + 10, 95, bw - 20, 20, 'BOSS: CINDER COLOSSUS', boss.hp, boss.maxHp, '#ff5e2b', 'boss');
   } else if (world.toastTimer > 0 && world.toastText) {
     ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
-    const tw = ctx.measureText(world.toastText).width + 28;
+    const tw = ctx.measureText(world.toastText).width + 30;
     const tx = VIEW_W * 0.5 - tw * 0.5;
-    drawPanel(ctx, tx, 82, tw, 30, 6);
+    drawPanel(ctx, tx, 86, tw, 30, 6);
     ctx.fillStyle = '#ffe5a3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(world.toastText, VIEW_W * 0.5, 97);
+    ctx.fillText(world.toastText, VIEW_W * 0.5, 101);
   }
   ctx.restore();
 }
 
 function drawMinimap(ctx, world, uiState, hitboxes) {
-  const size = 128;
+  const size = 132;
   const x = VIEW_W - size - 16;
   const y = 16;
-  drawPanel(ctx, x - 6, y - 6, size + 12, size + 36, 8);
+  drawPanel(ctx, x - 6, y - 6, size + 12, size + 36, 9);
 
   const scale = size / WORLD_SIZE;
   ctx.save();
@@ -157,14 +221,14 @@ function drawMinimap(ctx, world, uiState, hitboxes) {
 
   for (const st of world.structures) {
     if (st.hp <= 0) continue;
-    ctx.fillStyle = st.kind === 'campfire' ? '#ff9d3b' : st.kind === 'sentry' ? '#ff5733' : '#cfd6e0';
+    ctx.fillStyle = st.kind === 'campfire' ? '#ff9d3b' : st.kind === 'sentry' ? '#ff5733' : st.kind === 'shelter' ? '#ffe08a' : '#cfd6e0';
     ctx.fillRect(x + st.x * scale - 2, y + st.y * scale - 2, 4, 4);
   }
   for (const e of world.enemies) {
     if (e.hp <= 0) continue;
     ctx.fillStyle = e.boss ? '#ff7300' : e.nocturnal ? '#ff3b5c' : '#e6a25c';
     ctx.beginPath();
-    ctx.arc(x + e.x * scale, y + e.y * scale, e.boss ? 3.5 : 2, 0, Math.PI * 2);
+    ctx.arc(x + e.x * scale, y + e.y * scale, e.boss ? 3.8 : 2.1, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -174,7 +238,7 @@ function drawMinimap(ctx, world, uiState, hitboxes) {
   ctx.fill();
   ctx.restore();
 
-  const btnW = 60;
+  const btnW = 62;
   const btnH = 22;
   const craftBtn = { x: x - 2, y: y + size + 4, w: btnW + 6, h: btnH, action: 'toggle_craft' };
   const muteBtn = { x: x + btnW + 8, y: y + size + 4, w: btnW - 4, h: btnH, action: 'toggle_mute' };
@@ -279,62 +343,82 @@ function drawHotbarAndSatchel(ctx, world, hitboxes) {
 
   ctx.save();
   ctx.font = '11px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(235, 224, 200, 0.72)';
+  ctx.fillStyle = 'rgba(235, 224, 200, 0.78)';
   ctx.textAlign = 'center';
   ctx.fillText('WASD Move  |  L-Click Harvest/Strike  |  R-Click / E Build or Eat  |  F Interact  |  Q Quick Eat  |  Space Dash  |  C Craft', VIEW_W * 0.5, VIEW_H - 8);
   ctx.restore();
 }
 
 function drawCraftingPanel(ctx, world, hitboxes) {
-  const px = 18;
-  const py = 160;
-  const pw = 408;
-  const ph = 428;
+  const px = 16;
+  const py = 194;
+  const pw = 656;
+  const ph = 394;
   drawPanel(ctx, px, py, pw, ph, 10, true);
 
   ctx.save();
   ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = '#ffd584';
   ctx.textAlign = 'left';
-  ctx.fillText('CRAFTING & HEARTH FORGE', px + 14, py + 24);
+  ctx.fillText('SURVIVAL WORKSHOP & HEARTH TRADE-OFFS', px + 14, py + 24);
   ctx.font = '11px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = PALETTE.textMuted;
-  ctx.fillText('Click any green recipe to craft  •  Press [C] to close', px + 14, py + 41);
+  ctx.fillText('Trade Wood between Hearth Heat & Walls  •  Cook Meat to prevent Raw HP loss  •  Click green cards to craft', px + 14, py + 41);
 
-  const rowH = 29;
-  for (let i = 0; i < RECIPES.length; i++) {
-    const r = RECIPES[i];
-    const ry = py + 52 + i * rowH;
-    const status = canCraftRecipe(world, r);
-    const owned = isUpgradeOwned(world.player, r);
-    hitboxes.push({ x: px + 10, y: ry, w: pw - 20, h: rowH - 3, action: 'craft_recipe', recipeId: r.id });
+  const leftList = RECIPES.filter((r) => r.category === 'Camp' || (r.category === 'Defense' && r.id !== 'flare_bomb'));
+  const rightList = RECIPES.filter((r) => r.category === 'Food' || r.category === 'Gear' || r.id === 'flare_bomb');
+  const colW = 310;
+  const rowH = 44;
 
-    ctx.fillStyle = status.ok ? 'rgba(72, 118, 66, 0.34)' : owned ? 'rgba(65, 65, 78, 0.35)' : 'rgba(26, 30, 42, 0.68)';
-    ctx.strokeStyle = status.ok ? '#7be088' : '#3d3a34';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(px + 10, ry, pw - 20, rowH - 3, 5);
-    ctx.fill();
-    ctx.stroke();
-
-    const iconId = r.output.type === 'item' ? r.output.id : r.id;
-    drawItemIcon(ctx, iconId, px + 26, ry + 13, 18, world.player);
-
-    ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
-    ctx.fillStyle = status.ok ? '#f4f7e8' : owned ? '#90b898' : '#c9c0b1';
+  const drawColumn = (list, startX, headerLabel) => {
+    ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = '#c9a66b';
     ctx.textAlign = 'left';
-    ctx.fillText(r.name, px + 42, ry + 16);
+    ctx.fillText(headerLabel, startX, py + 62);
 
-    const costText = Object.entries(r.costs).map(([k, v]) => `${v} ${k.replace('_', ' ')}`).join(' · ');
-    ctx.font = '11px "Segoe UI", system-ui, sans-serif';
-    ctx.fillStyle = status.ok ? '#d2ebd0' : '#968f82';
-    ctx.textAlign = 'right';
-    ctx.fillText(costText, px + pw - 86, ry + 16);
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      const ry = py + 70 + i * rowH;
+      const status = canCraftRecipe(world, r);
+      const owned = isUpgradeOwned(world.player, r);
+      hitboxes.push({ x: startX, y: ry, w: colW, h: rowH - 4, action: 'craft_recipe', recipeId: r.id });
 
-    ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
-    ctx.fillStyle = status.ok ? '#8ef59d' : owned ? '#99c4a2' : '#9c9282';
-    ctx.fillText(`[${status.reason}]`, px + pw - 16, ry + 16);
-  }
+      ctx.fillStyle = status.ok ? 'rgba(66, 112, 62, 0.36)' : owned ? 'rgba(65, 68, 82, 0.4)' : 'rgba(24, 28, 40, 0.72)';
+      ctx.strokeStyle = status.ok ? '#7be088' : '#3d3a34';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(startX, ry, colW, rowH - 4, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(startX + 1, ry + 1, colW - 2, rowH - 6, 5);
+      ctx.clip();
+
+      const iconId = r.output.type === 'item' ? r.output.id : r.id;
+      drawItemIcon(ctx, iconId, startX + 20, ry + 20, 22, world.player);
+
+      ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = status.ok ? '#f4f7e8' : owned ? '#90b898' : '#c9c0b1';
+      ctx.textAlign = 'left';
+      ctx.fillText(r.name, startX + 38, ry + 14);
+
+      const costText = Object.entries(r.costs).map(([k, v]) => `${v} ${k.replace('raw_meat', 'meat')}`).join(' · ');
+      ctx.font = '10px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = '#c9c0af';
+      ctx.fillText(`${costText}  —  ${r.desc}`, startX + 38, ry + 31, colW - 46);
+
+      ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = status.ok ? '#99f5a6' : owned ? '#99c4a2' : '#9c9282';
+      ctx.textAlign = 'right';
+      ctx.fillText(`[${status.reason}]`, startX + colW - 8, ry + 14);
+      ctx.restore();
+    }
+  };
+
+  drawColumn(leftList, px + 12, 'CAMP & FORTIFICATIONS');
+  drawColumn(rightList, px + 334, 'PROVISIONS & FORGE GEAR');
   ctx.restore();
 }
 
@@ -372,7 +456,7 @@ export function renderHud(ctx, world, uiState) {
     ctx.fillStyle = '#b5ab99';
     ctx.font = '14px "Segoe UI", system-ui, sans-serif';
     ctx.fillText('Gather Timber, Basalt, Iron & Embers across 4 procedural biomes.', VIEW_W * 0.5, by + 132);
-    ctx.fillText('Light Stone Hearths, forge Sentries & survive the Cinder Colossus.', VIEW_W * 0.5, by + 156);
+    ctx.fillText('Light Stone Hearths, pitch Warden Tents, forge Sentries & survive Bosses.', VIEW_W * 0.5, by + 156);
     ctx.fillText('WASD Move • Click Gather/Attack • Right-Click/E Place • C Craft • Space Dash', VIEW_W * 0.5, by + 186);
 
     const playBtn = { x: VIEW_W * 0.5 - 115, y: by + 224, w: 230, h: 48, action: 'start_game' };

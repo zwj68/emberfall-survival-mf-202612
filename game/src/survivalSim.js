@@ -414,6 +414,16 @@ export function performContextInteract(world, audio) {
     return true;
   }
 
+  if (nearest.kind === 'shelter' && p.hunger >= 8 && (p.hp < p.maxHp || p.warmth < p.maxWarmth)) {
+    p.hunger = Math.max(0, p.hunger - 4);
+    p.hp = Math.min(p.maxHp, p.hp + 16);
+    p.warmth = Math.min(p.maxWarmth, p.warmth + 25);
+    addFloatingText(world, p.x, p.y - 24, 'Rested +16 HP', '#9bf2aa', 1.0);
+    spawnBurst(world, nearest.x, nearest.y, '#ffd584', 8, 60, 2.5);
+    if (audio) audio.craft();
+    return true;
+  }
+
   if (nearest.hp < nearest.maxHp && (getItemCount(world.inventory, 'wood') > 0 || getItemCount(world.inventory, 'stone') > 0)) {
     if (nearest.kind === 'wall_stone' && getItemCount(world.inventory, 'stone') > 0) consumeItem(world.inventory, 'stone', 1);
     else if (getItemCount(world.inventory, 'wood') > 0) consumeItem(world.inventory, 'wood', 1);
@@ -439,6 +449,9 @@ export function getNearestInteractHint(world) {
     }
     if (st.kind === 'sentry' && st.ammo < 20 && getItemCount(world.inventory, 'ember') > 0) {
       return { x: st.x, y: st.y - 36, label: '[F] Load Ember (+18 Bolts)' };
+    }
+    if (st.kind === 'shelter' && p.hunger >= 8 && (p.hp < p.maxHp - 4 || p.warmth < 80)) {
+      return { x: st.x, y: st.y - 38, label: '[F] Rest (-4 Food -> +16 HP)' };
     }
     if (st.hp < st.maxHp * 0.9 && getItemCount(world.inventory, 'wood') > 0) {
       return { x: st.x, y: st.y - 36, label: '[F] Repair Structure' };
@@ -803,21 +816,24 @@ export function stepWorld(world, input, dt, audio = null) {
   }
 
   // Hunger, Warmth, & Health triage
-  p.hunger = Math.max(0, p.hunger - (sprinting ? 1.15 : 0.65) * dt);
-
+  let sheltered = false;
   let warmingRate = 0;
   for (const st of world.structures) {
     if (st.hp <= 0 || st.warmthRadius <= 0) continue;
     if ((st.kind === 'campfire' || st.kind === 'torch_post') && st.fuel <= 0) continue;
     const dist = Math.hypot(st.x - p.x, st.y - p.y);
     if (dist <= st.warmthRadius) {
-      warmingRate += st.kind === 'campfire' ? 16 : 9;
+      if (st.kind === 'shelter') sheltered = true;
+      warmingRate += st.kind === 'campfire' ? 16 : st.kind === 'shelter' ? 6 : 9;
     }
   }
 
+  const hungerDrain = (sprinting ? 1.15 : 0.65) * (sheltered ? 0.7 : 1.0);
+  p.hunger = Math.max(0, p.hunger - hungerDrain * dt);
+
   let ambientDrain = dayState.phase === 'DAY' ? -0.35 : dayState.phase === 'DAWN' ? 0.55 : dayState.phase === 'DUSK' ? 1.55 : 3.2;
-  if (world.weather === WEATHER.BLIZZARD) ambientDrain += 2.9;
-  else if (world.weather === WEATHER.DRIZZLE) ambientDrain += 0.9;
+  if (world.weather === WEATHER.BLIZZARD) ambientDrain += sheltered ? 0.7 : 2.9;
+  else if (world.weather === WEATHER.DRIZZLE) ambientDrain += sheltered ? 0.2 : 0.9;
   if (tileAtWorld(world.map, p.x, p.y) === BIOME.FROST) ambientDrain += 1.0;
   if (p.cloakTier >= 1 && ambientDrain > 0) ambientDrain *= 0.5;
 
